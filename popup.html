@@ -110,24 +110,21 @@
           <div id="interimMirror" style="visibility: hidden; position: absolute; left: -9999px; top: 0; white-space: pre-wrap; word-wrap: break-word;"></div>
           <div id="interimOverlay" style="pointer-events: none; position: absolute; left: 0; top: 0; width: 100%; height: 100%; color: #bbb; font-size: 15px; line-height: 1.5; padding: 8px 12px; white-space: pre-wrap; z-index: 2; user-select: none; display: none;"></div>
           <textarea id="noteText" class="note-textarea" placeholder="Write your note here... Press Ctrl+Shift+D for dictation. Press Ctrl+Shift+N to focus here. AI will auto-generate title and extract tasks" rows="8"></textarea>
-          <!-- Mic button and red dot inside textarea container -->
-          <div style="position: absolute; bottom: 12px; right: 12px; display: flex; flex-direction: column; align-items: center; z-index: 3;">
-            <button id="voiceDictationBtn" class="voice-control-btn" title="Voice Dictation" style="position: relative;">
-              <div id="micActiveDot" class="mic-dot" style="display: none; position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; background: red; border-radius: 50%; box-shadow: 0 0 2px #c00;"></div>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                <line x1="12" y1="19" x2="12" y2="23"></line>
-                <line x1="8" y1="23" x2="16" y2="23"></line>
-              </svg>
-            </button>
-          </div>
-          <!-- Optionally, move TTS button here as well for symmetry -->
-          <div style="position: absolute; bottom: 12px; right: 48px; z-index: 3;">
+          <!-- Voice control buttons container -->
+          <div class="voice-controls-container" style="position: absolute; bottom: 16px; right: 8px; display: flex; gap: 8px; padding: 4px; border-radius: 6px; z-index: 3;">
             <button id="voiceTTSBtn" class="voice-control-btn" title="Text-to-Speech">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                 <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+            </button>
+            <button id="voiceDictationBtn" class="voice-control-btn" title="Voice Dictation" style="position: relative;">
+              <div id="micActiveDot" class="mic-dot" style="display: none; position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; background: red; border-radius: 50%; box-shadow: 0 0 2px #c00;"></div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
               </svg>
             </button>
           </div>
@@ -138,10 +135,15 @@
         </div>
         <div class="input-actions">
           <div class="checkboxes">
-            <label class="ai-checkbox">
+            <!-- AI CHECKBOX - COMMENTED OUT: This checkbox was used to enable AI-powered task detection from note content.
+                 When checked, it would analyze the note text using Gemini AI API to automatically extract actionable tasks.
+                 The AI would identify potential tasks like "Call John tomorrow", "Review proposal by Friday", etc.
+                 This feature was disabled due to API reliability issues and to simplify the note-taking workflow.
+                 Users can still manually create tasks using the Tasks tab or Cmd+Enter shortcut. -->
+            <!-- <label class="ai-checkbox">
               <input type="checkbox" id="extractTasksCheckbox">
               <span>Detect Tasks</span>
-            </label>
+            </label> -->
           </div>
           <div class="action-buttons">
             <button id="addNoteBtn" class="primary-btn">
@@ -167,13 +169,7 @@
       </div>
       <div id="savedList" class="scrollable"></div>
       
-      <!-- Floating AI Summary Button -->
-      <div class="floating-ai-btn-container">
-        <button id="dictationBtn" class="floating-ai-btn" title="Start voice dictation">
-                      <span id="dictationText">🎤</span>
-          
-        </button>
-      </div>
+
     </div>
 
     <!-- Highlights Tab -->
@@ -258,13 +254,18 @@
       </div>
       <div class="modal-actions">
         <button id="copyNoteContent" class="primary-btn">Copy</button>
-        <button id="generateSummary" class="ai-btn">
+        <!-- GENERATE SUMMARY BUTTON - COMMENTED OUT: This button was used to generate AI-powered summaries of note content.
+             When clicked, it would send the note text to Gemini AI API to create a concise summary.
+             The AI would analyze the content and provide a brief overview highlighting key points.
+             This feature was disabled due to API reliability issues (404 errors) and to reduce complexity.
+             Users can still read the full note content in the modal view. -->
+        <!-- <button id="generateSummary" class="ai-btn">
           <span id="generateSummaryText">AI Summary</span>
           <div id="generateSummaryLoader" class="loading hidden">
             <div class="loading-spinner"></div>
             Generating...
           </div>
-        </button>
+        </button> -->
       </div>
     </div>
   </div>

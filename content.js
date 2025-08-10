@@ -299,16 +299,24 @@ class FloatyContentScript {
       <div class="floaty-popup-content">
         <div class="floaty-actions">
           <button class="floaty-action-btn floaty-highlight-btn" title="Highlight text in yellow">
-            <span class="floaty-btn-text">Highlight</span>
+            <span class="floaty-btn-text">
+            Highlight
+            </span>
           </button>
           <button class="floaty-action-btn floaty-save-btn" title="Save to notes">
-            <span class="floaty-btn-text">Save</span>
+            <span class="floaty-btn-text">
+              Save
+            </span>
           </button>
           <button class="floaty-action-btn floaty-copy-btn" title="Copy to clipboard">
-            <span class="floaty-btn-text">Copy</span>
+            <span class="floaty-btn-text">
+              Copy
+            </span>
           </button>
           <button class="floaty-action-btn floaty-tasks-btn" title="Extract tasks">
-            <span class="floaty-btn-text">Tasks</span>
+            <span class="floaty-btn-text">
+              Task
+            </span>
           </button>
         </div>
       </div>
