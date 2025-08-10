@@ -46,25 +46,26 @@ class FloatyBackground {
 
       // 3. Save selected text + tasks
       if (message.action === 'saveSelectedText') {
-        chrome.storage.local.get({ notes: [] }, (result) => {
-          const notes = result.notes || []
+        chrome.storage.local.get({ savedItems: [] }, (result) => {
+          const savedItems = result.savedItems || []
           const newNote = {
             id: message.id || Date.now() + Math.floor(Math.random() * 1000000), // Unique id
             text: message.text,
             content: message.text, // Ensure highlighted text is also saved as 'content'
-            url: message.url,
-            title: message.title,
+            title: message.title || 'Saved Text',
             context: message.context || ' ',
-            date: new Date().toISOString(),
+            savedAt: new Date().toISOString(),
             tasks: message.tasks || [],
             actionItems: (message.tasks || []).map(task =>
               typeof task === 'string' ? { text: task, completed: false } : task
-            )
+            ),
+            url: message.url,
+            pageTitle: message.title
           }
 
-          notes.push(newNote)
-          chrome.storage.local.set({ notes }, () => {
-            console.log('✔️ Note saved:', newNote)
+          savedItems.unshift(newNote)
+          chrome.storage.local.set({ savedItems }, () => {
+            console.log('✔️ Note saved to savedItems:', newNote)
             sendResponse({ success: true })
           })
         })
@@ -154,27 +155,11 @@ class FloatyBackground {
       }
 
       if (message.action === "loadData") {
-        chrome.storage.local.get({ notes: [], highlights: [], tasks: [] }, (result) => {
-          // Convert notes to the expected format
-          const savedItems = (result.notes || []).map(note => ({
-            id: note.id,
-            title: note.title || note.text || 'Untitled Note',
-            content: note.content || note.text || '',
-            text: note.text || note.content || '',
-            context: note.context || '',
-            actionItems: note.actionItems || [],
-            summary: note.summary || '',
-            tasks: note.tasks || [],
-            savedAt: note.date || note.savedAt || new Date().toISOString(),
-            url: note.url || '',
-            pageTitle: note.pageTitle || ''
-          }));
-          
+        chrome.storage.local.get({ savedItems: [], highlights: [], tasks: [] }, (result) => {
           sendResponse({
             success: true,
             data: {
-              notes: savedItems,
-              savedItems: savedItems,
+              savedItems: result.savedItems || [],
               highlights: result.highlights || [],
               tasks: result.tasks || []
             }

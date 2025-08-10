@@ -370,6 +370,30 @@ class FloatyExtension {
       })
     }
 
+    // Add Note button state management
+    const contextField = document.getElementById('contextField')
+    
+    if (noteTextarea && addNoteBtn) {
+      // Store reference to textarea and button for use in updateAddNoteButtonState method
+      this.noteTextarea = noteTextarea
+      this.addNoteBtn = addNoteBtn
+      
+      noteTextarea.addEventListener('input', () => this.updateAddNoteButtonState())
+      
+      // Initialize state - inactive by default
+      this.updateAddNoteButtonState()
+    }
+
+    // Cmd+Enter for task creation
+    if (noteTextarea) {
+      noteTextarea.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault()
+          this.addTask()
+        }
+      })
+    }
+
     // Saved tab
     const clearSavedBtn = document.getElementById("clearSavedBtn")
     const searchField = document.getElementById("searchField")
@@ -726,6 +750,23 @@ class FloatyExtension {
     })
   }
 
+  // Update Add Note button state based on textarea content
+  updateAddNoteButtonState() {
+    if (this.noteTextarea && this.addNoteBtn) {
+      const hasNoteText = this.noteTextarea.value.trim().length > 0
+      
+      if (!hasNoteText) {
+        this.addNoteBtn.disabled = true
+        this.addNoteBtn.style.opacity = '0.5'
+        this.addNoteBtn.style.cursor = 'not-allowed'
+      } else {
+        this.addNoteBtn.disabled = false
+        this.addNoteBtn.style.opacity = '1'
+        this.addNoteBtn.style.cursor = 'pointer'
+      }
+    }
+  }
+
   setupSpeechRecognition() {
   if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
@@ -953,6 +994,11 @@ class FloatyExtension {
 
     this.currentTab = tabName
     this.loadTabContent(tabName)
+    
+    // Update Add Note button state when switching to notes tab
+    if (tabName === 'notes') {
+      this.updateAddNoteButtonState()
+    }
   }
 
   loadTabContent(tabName) {
@@ -1325,6 +1371,9 @@ class FloatyExtension {
         console.log('[Floaty] Note textarea content cleared from storage after showing task dialog')
       })
       
+      // Update Add Note button state after clearing
+      this.updateAddNoteButtonState()
+      
       return // Don't save the note yet
     }
     
@@ -1340,6 +1389,9 @@ class FloatyExtension {
     chrome.storage.local.remove(['noteTextareaContent'], () => {
       console.log('[Floaty] Note textarea content cleared from storage after saving note')
     })
+    
+    // Update Add Note button state after clearing
+    this.updateAddNoteButtonState()
   }
 
   saveNoteToStorage(note) {
@@ -1500,6 +1552,9 @@ class FloatyExtension {
     chrome.storage.local.remove(['noteTextareaContent'], () => {
       console.log('[Floaty] Note textarea content cleared from storage')
     })
+    
+    // Update Add Note button state after clearing
+    this.updateAddNoteButtonState()
   }
 
   renderNotes() {
@@ -1656,10 +1711,8 @@ class FloatyExtension {
       return
     }
 
-    // Generate HTML for each saved item
+    // Generate HTML for each saved item - latest notes first
     const htmlContent = this.savedItems
-      .slice()
-      .reverse()
       .map(
         (item) => `
             <div class="saved-item" data-id="${item.id}">
@@ -1735,8 +1788,6 @@ class FloatyExtension {
     if (!container) return
 
     container.innerHTML = filtered
-      .slice()
-      .reverse()
       .map(
         (item) => `
             <div class="saved-item" data-id="${item.id}">
@@ -2066,10 +2117,14 @@ class FloatyExtension {
   // Tasks Management
   addTask() {
     const taskText = document.getElementById("taskText")
+    const noteTextarea = document.getElementById("noteText")
     const taskPriority = document.getElementById("taskPriority")
-    if (!taskText) return
+    
+    // Check if we're creating from note textarea or task input
+    const sourceElement = noteTextarea && noteTextarea.value.trim() ? noteTextarea : taskText
+    if (!sourceElement) return
 
-    const taskContent = taskText.value.trim()
+    const taskContent = sourceElement.value.trim()
     const priority = taskPriority ? taskPriority.value : 'medium'
 
     if (!taskContent) {
@@ -2089,7 +2144,16 @@ class FloatyExtension {
     this.saveData()
     this.renderTasks()
     this.updateTaskStats()
-    taskText.value = ""
+    
+    // Clear the source element
+    sourceElement.value = ""
+    
+    // If it was from note textarea, also clear context
+    if (sourceElement === noteTextarea) {
+      const contextField = document.getElementById("contextField")
+      if (contextField) contextField.value = ""
+    }
+    
     this.showNotification("Task added")
   }
 
@@ -2338,7 +2402,7 @@ class FloatyExtension {
       ${actionItemsHTML}
       ${summaryHTML}
       <div style="margin-top: 16px; display: flex; gap: 8px; justify-content: center;">
-        ${!note.summary ? `<button id="generateSummaryBtn" style="padding: 8px 16px; background: none; border: 1px solid #d1d5db; color: #374151; border-radius: 6px; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px;">🤖 Generate AI Summary</button>` : ''}
+        ${!note.summary ? `<!-- <button id="generateSummaryBtn" style="padding: 8px 16px; background: none; border: 1px solid #d1d5db; color: #374151; border-radius: 6px; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px;">🤖 Generate AI Summary</button> -->` : ''}
       </div>
       <button id="floaty-popup-close-modal" style="position: absolute; top: 10px; right: 12px; background: none; border: none; font-size: 20px; color: #888; cursor: pointer;">×</button>
     `;
@@ -2349,11 +2413,18 @@ class FloatyExtension {
     // Close handlers
     document.getElementById('floaty-popup-close-modal').onclick = () => modal.remove();
     
-    // Generate summary handler
-    const generateSummaryBtn = document.getElementById('generateSummaryBtn');
-    if (generateSummaryBtn) {
-      generateSummaryBtn.onclick = () => this.generateSummaryForModal();
-    }
+    // Generate summary handler - commented out
+    // GENERATE SUMMARY BUTTON - COMMENTED OUT: This code was responsible for handling the AI summary generation button click.
+    // When the button was clicked, it would call generateSummaryForModal() method which would:
+    // 1. Send the note content to Gemini AI API for analysis
+    // 2. Display a loading spinner while processing
+    // 3. Show the generated summary in the modal
+    // This feature was disabled due to API reliability issues (404 errors) and to simplify the codebase.
+    // The generateSummaryForModal() method still exists but is no longer accessible through the UI.
+    // const generateSummaryBtn = document.getElementById('generateSummaryBtn');
+    // if (generateSummaryBtn) {
+    //   generateSummaryBtn.onclick = () => this.generateSummaryForModal();
+    // }
 
     // Add event listeners for modal action item checkboxes
     modal.addEventListener('change', (e) => {
@@ -2584,6 +2655,8 @@ class FloatyExtension {
     }
   }
 
+
+
   showLoading(buttonId) {
     const button = document.getElementById(buttonId + "Btn") || document.getElementById(buttonId)
     const text = document.getElementById(buttonId + "Text")
@@ -2697,7 +2770,7 @@ class FloatyExtension {
           tasksCount: response.data.tasks?.length || 0
         })
         
-        this.savedItems = response.data.savedItems || response.data.notes || []
+        this.savedItems = response.data.savedItems || []
         this.highlights = response.data.highlights || []
         this.tasks = response.data.tasks || []
         
@@ -2750,6 +2823,9 @@ class FloatyExtension {
       if (noteTextarea && result.noteTextareaContent) {
         noteTextarea.value = result.noteTextareaContent
         console.log('[Floaty] Note textarea content restored')
+        
+        // Update Add Note button state after content is loaded
+        this.updateAddNoteButtonState()
       }
     })
   }
@@ -3242,9 +3318,9 @@ class FloatyExtension {
           <div style="margin-bottom: 16px;">
             <label for="editTaskPriority" style="display: block; margin-bottom: 8px;">Priority</label>
             <select id="editTaskPriority" class="priority-select" style="width: 100%;">
-              <option value="low" ${task.priority === 'low' ? 'selected' : ''}>Low</option>
-              <option value="medium" ${task.priority === 'medium' || !task.priority ? 'selected' : ''}>Medium</option>
-              <option value="high" ${task.priority === 'high' ? 'selected' : ''}>High</option>
+                              <option value="low" ${task.priority === 'low' ? 'selected' : ''}>Low</option>
+                <option value="medium" ${task.priority === 'medium' || !task.priority ? 'selected' : ''}>Medium</option>
+                <option value="high" ${task.priority === 'high' ? 'selected' : ''}>High</option>
             </select>
           </div>
           <div style="margin-bottom: 16px;">
@@ -3627,6 +3703,9 @@ class FloatyExtension {
           noteTextarea.value = currentText + separator + text
           this.saveNoteTextareaContent()
           this.showNotification('Text added to note')
+          
+          // Update Add Note button state after adding text
+          this.updateAddNoteButtonState()
         }
       }
       closeModal()

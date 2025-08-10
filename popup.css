@@ -41,7 +41,7 @@ body {
   --border-light: #e0e0e0;
   --accent-color: #000000;
   --accent-hover: #333333;
-  --close-btn-color: #ff4444;
+  --close-btn-color: black;
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
@@ -198,6 +198,10 @@ body {
   background: rgba(255, 68, 68, 0.1);
 }
 
+[data-theme="dark"] .close-header-btn:hover {
+  background: rgba(255, 68, 68, 0.2);
+}
+
 .dark-mode-toggle {
   width: 24px;
   height: 24px;
@@ -265,6 +269,10 @@ body {
 
 .close-btn:hover {
   background: rgba(255, 68, 68, 0.1);
+}
+
+[data-theme="dark"] .close-btn:hover {
+  background: rgba(255, 68, 68, 0.2);
 }
 
 /* Tab Navigation */
@@ -378,7 +386,7 @@ body {
 
 .task-input {
   flex: 1;
-  padding: 12px 16px;
+  padding: 12px 12px;
   border: 1px solid var(--border-color);
   border-radius: 8px;
   background: var(--bg-primary);
@@ -579,6 +587,18 @@ body {
   gap: 8px;
   justify-content: flex-end;
   margin-bottom: 4px;
+}
+
+.voice-controls-container {
+  background: var(--bg-primary);
+  /* border: 1px solid var(--border-color); */
+  /* box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); */
+}
+
+[data-theme="dark"] .voice-controls-container {
+  background: var(--bg-secondary);
+  /* border-color: var(--border-color); */
+  /* box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); */
 }
 
 .voice-control-btn {
@@ -867,15 +887,21 @@ body {
   display: none;
 }
 
-/* Floating AI Button */
-.floating-ai-btn-container {
+/* FLOATING AI BUTTON CONTAINER - COMMENTED OUT: This CSS was used to style a floating AI assistant button that would appear on web pages.
+   The button was positioned absolutely at the bottom-right corner and would provide quick access to AI features like:
+   - Text summarization
+   - Task extraction
+   - Content analysis
+   This feature was completely removed from the extension to simplify the UI and reduce complexity.
+   Users can still access AI features through the main extension popup interface. */
+/* .floating-ai-btn-container {
   position: absolute;
   bottom: 20px;
   right: 20px;
   z-index: 100;
-}
+} */
 
-.floating-ai-btn {
+/* .floating-ai-btn {
   width: 48px;
   height: 48px;
   background: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%);
@@ -893,7 +919,7 @@ body {
 
 .floating-ai-btn:hover {
   opacity: 0.9;
-}
+} */
 
 /* Modal Styles */
 .modal {
@@ -1343,9 +1369,9 @@ textarea:focus-visible {
 }
 
 /* Ensure stable positioning */
-.floating-ai-btn-container {
+/* .floating-ai-btn-container {
   position: absolute !important;
-}
+} */
 
 .modal {
   position: fixed !important;
@@ -1463,7 +1489,7 @@ textarea:focus-visible {
   padding: 6px 10px;
   border: 1px solid var(--border-color);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 14px;
   background: var(--bg-primary);
   color: var(--text-primary);
   cursor: pointer;
@@ -1556,9 +1582,14 @@ textarea:focus-visible {
 }
 
 .info-button svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   stroke-width: 2.5;
+  stroke: var(--text-primary);
+}
+
+[data-theme="dark"] .info-button svg {
+  stroke: var(--text-primary);
 }
 
 /* Hotkeys Modal */

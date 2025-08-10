@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Floaty - AI Notes",
-  "version": "2.0.0",
-  "description": "A productivity extension with AI-powered note-taking, speech recognition, and task management.",
+  "name": "Floaty - Notes, Highlights, Tasks",
+  "version": "2.0.2",
+  "description": "A productivity extension with note-taking, dictation, text highlighting, and task management.",
 
 "permissions": [
   "storage",
