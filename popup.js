@@ -384,7 +384,25 @@ class FloatyExtension {
       this.updateAddNoteButtonState()
     }
 
-    // Cmd+Enter for task creation
+    // Cmd+Enter for task creation - TEMPORARILY DISABLED
+    // TODO: Re-enable this when AI features are integrated
+    // 
+    // WHAT THIS DOES:
+    // - Allows users to create tasks directly from the notes textarea
+    // - When enabled, Cmd+Enter in the notes textarea will:
+    //   1. Extract the text content as a task
+    //   2. Add it to the global task list
+    //   3. Clear the textarea for the next task
+    // 
+    // HOW IT WORKS:
+    // - Listens for Cmd+Enter keypress in the notes textarea
+    // - Calls this.addTask() to create a new task
+    // - Integrates with the task management system
+    // 
+    // CURRENT STATUS: Disabled to prevent task creation when user just wants to save notes
+    // FUTURE USE: Will be re-enabled when AI task extraction is fully integrated
+    // 
+    /*
     if (noteTextarea) {
       noteTextarea.addEventListener('keydown', (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -393,6 +411,7 @@ class FloatyExtension {
         }
       })
     }
+    */
 
     // Saved tab
     const clearSavedBtn = document.getElementById("clearSavedBtn")
@@ -623,7 +642,7 @@ class FloatyExtension {
       // Handle Cmd+Enter for saving notes (even in textarea)
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
         e.preventDefault()
-        this.addNote()
+        this.saveNoteOnly() // Save note without task extraction
         return
       }
 
@@ -1294,6 +1313,64 @@ class FloatyExtension {
   }
 
   // Notes Management
+  async saveNoteOnly() {
+    const noteTextArea = document.getElementById("noteText")
+    const contextField = document.getElementById("contextField")
+
+    if (!noteTextArea || !noteTextArea.value.trim()) return
+
+    const noteText = noteTextArea.value
+    const context = contextField?.value?.trim() || ""
+
+    console.log('[Floaty] Saving note only (no task extraction):', noteText.substring(0, 100) + '...')
+
+    // Get current tab URL and title
+    let currentUrl = ''
+    let currentTitle = ''
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      if (tab) {
+        currentUrl = tab.url || ''
+        currentTitle = tab.title || ''
+      }
+    } catch (error) {
+      console.log('Could not get current tab info:', error)
+    }
+
+    // Generate title using Gemini
+    const title = await this.gemini.generateTitle(noteText, context)
+
+    // Create a note object without task extraction
+    const note = {
+      id: Date.now() + Math.floor(Math.random() * 1000000),
+      title: title,
+      content: noteText,
+      text: noteText,
+      context: context,
+      actionItems: [],
+      tasks: [],
+      savedAt: new Date().toISOString(),
+      url: currentUrl,
+      pageTitle: currentTitle
+    };
+    
+    // Save the note immediately
+    console.log('[Floaty] Saving note immediately')
+    this.saveNoteToStorage(note)
+    
+    // Clear inputs
+    noteTextArea.value = ""
+    if (contextField) contextField.value = ""
+    
+    // Clear stored note textarea content
+    chrome.storage.local.remove(['noteTextareaContent'], () => {
+      console.log('[Floaty] Note textarea content cleared from storage after saving note')
+    })
+    
+    // Update Add Note button state after clearing
+    this.updateAddNoteButtonState()
+  }
+
   async addNote() {
     const noteTextArea = document.getElementById("noteText")
     const contextField = document.getElementById("contextField")
@@ -1634,13 +1711,18 @@ class FloatyExtension {
     const container = document.getElementById("highlightsList")
     if (!container) return
 
+    // Remove existing event listeners to prevent duplication
+    const newContainer = container.cloneNode(true)
+    container.parentNode.replaceChild(newContainer, container)
+    const freshContainer = document.getElementById("highlightsList")
+
     if (this.highlights.length === 0) {
-      container.innerHTML =
+      freshContainer.innerHTML =
         '<div style="padding: 20px; text-align: center; color: var(--text-muted);">No highlights yet. Select text on any webpage and click the highlight button!</div>'
       return
     }
 
-    container.innerHTML = this.highlights
+    freshContainer.innerHTML = this.highlights
       .slice()
       .reverse()
       .map(
@@ -1681,7 +1763,7 @@ class FloatyExtension {
       .join("")
 
     // Add event listeners for highlights
-    container.addEventListener('click', (e) => {
+    freshContainer.addEventListener('click', (e) => {
       const highlightItem = e.target.closest('.highlight-item')
       if (!highlightItem) return
       
@@ -1705,8 +1787,13 @@ class FloatyExtension {
     const container = document.getElementById("savedList")
     if (!container) return
 
+    // Remove existing event listeners to prevent duplication
+    const newContainer = container.cloneNode(true)
+    container.parentNode.replaceChild(newContainer, container)
+    const freshContainer = document.getElementById("savedList")
+
     if (this.savedItems.length === 0) {
-      container.innerHTML =
+      freshContainer.innerHTML =
         '<div style="padding: 20px; text-align: center; color: var(--text-muted);">No saved items</div>'
       return
     }
@@ -1746,10 +1833,10 @@ class FloatyExtension {
       )
       .join("");
 
-    container.innerHTML = htmlContent;
+    freshContainer.innerHTML = htmlContent;
 
     // Add event listeners using event delegation
-    container.addEventListener('click', (e) => {
+    freshContainer.addEventListener('click', (e) => {
       const savedItem = e.target.closest('.saved-item')
       if (!savedItem) return
       
@@ -1822,7 +1909,7 @@ class FloatyExtension {
       .join("")
 
     // Add event listeners using event delegation
-    container.addEventListener('click', (e) => {
+    freshContainer.addEventListener('click', (e) => {
       const savedItem = e.target.closest('.saved-item')
       if (!savedItem) return
       
@@ -2395,7 +2482,7 @@ class FloatyExtension {
             <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
             <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
           </svg>
-          <span class="modal-note-url" style="cursor: pointer; text-decoration: underline; color: #0ea5e9;" title="${note.url}">${this.getDomainFromUrl(note.url)}</span>
+          <span class="modal-note-url" style="cursor: pointer; text-decoration: underline; color: #0ea5e9; word-wrap: break-word; word-break: break-all;" title="${note.url}">${this.getDomainFromUrl(note.url)}</span>
         </div>
       ` : ''}
       <div style="font-size: 15px; color: #222; margin-bottom: 18px; white-space: pre-wrap; border: 1px solid #e5e7eb; background: #f9fafb; padding: 16px; border-radius: 8px;">${note.content || note.text || ''}</div>
@@ -2744,7 +2831,15 @@ class FloatyExtension {
       source: task.source || null
     }));
     
-    chrome.storage.local.set({ savedItems, highlights, tasks });
+    return new Promise((resolve, reject) => {
+      chrome.storage.local.set({ savedItems, highlights, tasks }, () => {
+        if (chrome.runtime.lastError) {
+          reject(chrome.runtime.lastError);
+        } else {
+          resolve();
+        }
+      });
+    });
   }
 
   async loadData() {
@@ -3453,10 +3548,33 @@ class FloatyExtension {
     }
   }
 
+  // Clean up any existing edit modals to prevent stacking
+  cleanupEditModals() {
+    const existingModals = document.querySelectorAll('#floaty-edit-note-modal')
+    if (existingModals.length > 0) {
+      console.log('[Floaty] Cleaning up', existingModals.length, 'existing edit note modal instances')
+      existingModals.forEach(modal => {
+        try {
+          if (modal.parentNode) {
+            modal.parentNode.removeChild(modal)
+          } else {
+            modal.remove()
+          }
+        } catch (error) {
+          console.error('[Floaty] Error removing modal:', error)
+          modal.style.display = 'none'
+        }
+      })
+    }
+  }
+
   editSavedNote(itemId) {
     const item = this.savedItems.find(i => i.id === itemId)
     if (!item) return
 
+        // Clean up any existing modals and ensure clean state
+    this.cleanupEditModals()
+    
     // Create edit modal
     const modal = document.createElement('div')
     modal.id = 'floaty-edit-note-modal'
@@ -3477,23 +3595,23 @@ class FloatyExtension {
       <div style="font-size: 18px; font-weight: 600; margin-bottom: 12px;">Edit Note</div>
       
       <div style="margin-bottom: 16px;">
-        <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Title:</label>
+        <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Title</label>
         <input type="text" id="editNoteTitle" value="${item.title || ''}" style="width: 100%; padding: 10px 12px; background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: var(--radius-lg); font-size: 14px; color: var(--text-primary);">
       </div>
       
       <div style="margin-bottom: 16px;">
-        <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Context:</label>
+        <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Context</label>
         <input type="text" id="editNoteContext" value="${item.context || ''}" style="width: 100%; padding: 10px 12px; background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: var(--radius-lg); font-size: 14px; color: var(--text-primary);">
       </div>
       
       <div style="margin-bottom: 20px;">
-        <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Content:</label>
-        <textarea id="editNoteContent" rows="8" style="width: 100%; padding: 12px; background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: var(--radius-lg); white-space: pre-wrap; line-height: 1.5; font-size: 14px; color: var(--text-primary); resize: vertical;">${item.content || ''}</textarea>
+        <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Content</label>
+        <textarea id="editNoteContent" rows="8" style="width: 100%; padding: 12px; background: var(--bg-secondary); border: 1px solid var(--border-light); border-radius: var(--radius-lg); white-space: pre-wrap; line-height: 1.5; font-size: 14px; color: var(--text-primary); resize: vertical; height: 160px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">${item.content || ''}</textarea>
       </div>
       
-      <div style="display: flex; gap: 8px; justify-content: center;">
+      <div style="display: flex; gap: 8px; justify-content: flex-start;">
         <button class="cancel-btn" style="padding: 8px 16px; background: none; border: 1px solid var(--border-color); color: var(--text-primary); border-radius: var(--radius-lg); font-size: 14px; cursor: pointer;">Cancel</button>
-        <button class="save-btn" style="padding: 8px 16px; border: none; background: var(--primary-color); color: white; border-radius: var(--radius-lg); font-size: 14px; cursor: pointer;">Save Changes</button>
+        <button class="save-btn" style="padding: 8px 16px; border: none; background: #000000; color: white; border-radius: var(--radius-lg); font-size: 14px; cursor: pointer;">Save Changes</button>
       </div>
       
       <button id="floaty-edit-close-modal" style="position: absolute; top: 10px; right: 12px; background: none; border: none; font-size: 20px; color: #888; cursor: pointer;">×</button>
@@ -3508,15 +3626,39 @@ class FloatyExtension {
     const saveBtn = modal.querySelector('.save-btn')
 
     const closeModal = () => {
-      if (modal.parentNode) {
-        modal.parentNode.removeChild(modal)
+      console.log('[Floaty] Closing edit note modal')
+      try {
+        // Remove all instances of the modal to ensure complete cleanup
+        const allModals = document.querySelectorAll('#floaty-edit-note-modal')
+        allModals.forEach(modalInstance => {
+          if (modalInstance.parentNode) {
+            modalInstance.parentNode.removeChild(modalInstance)
+          } else {
+            modalInstance.remove()
+          }
+        })
+        console.log('[Floaty] All edit note modals closed successfully')
+      } catch (error) {
+        console.error('[Floaty] Error closing modal:', error)
+        // Fallback: hide all modals
+        const allModals = document.querySelectorAll('#floaty-edit-note-modal')
+        allModals.forEach(modalInstance => {
+          modalInstance.style.display = 'none'
+        })
       }
     }
 
-    closeBtn.onclick = closeModal
+    // Ensure close button exists and add event listener
+    if (closeBtn) {
+      console.log('[Floaty] Close button found, adding event listener')
+      closeBtn.onclick = closeModal
+    } else {
+      console.error('[Floaty] Close button not found!')
+    }
+    
     cancelBtn.addEventListener('click', closeModal)
 
-    saveBtn.addEventListener('click', () => {
+    saveBtn.addEventListener('click', async () => {
       const title = document.getElementById('editNoteTitle').value.trim()
       const context = document.getElementById('editNoteContext').value.trim()
       const content = document.getElementById('editNoteContent').value.trim()
@@ -3526,16 +3668,40 @@ class FloatyExtension {
         return
       }
 
+      console.log('[Floaty] Saving edited note:', { title, context, content })
+
       // Update the note
       item.title = title || this.fallbackTitle(content, context)
       item.context = context
       item.content = content
+      item.text = content // Ensure text field is also updated
       item.updatedAt = new Date().toISOString()
 
-      this.saveData()
-      this.renderSavedItems()
-      this.showNotification("Note updated successfully")
-      closeModal()
+      console.log('[Floaty] Updated note object:', item)
+
+      try {
+        // Save data and wait for completion
+        await this.saveData()
+        console.log('[Floaty] Data saved successfully')
+        
+        // Update the savedItems array to reflect changes
+        const index = this.savedItems.findIndex(savedItem => savedItem.id === item.id)
+        if (index !== -1) {
+          this.savedItems[index] = { ...item }
+          console.log('[Floaty] Updated savedItems array')
+        }
+        
+        this.renderSavedItems()
+        this.showNotification("Note updated successfully")
+        
+        // Small delay to ensure save operation completes before closing
+        setTimeout(() => {
+          closeModal()
+        }, 100)
+      } catch (error) {
+        console.error('[Floaty] Error saving note:', error)
+        this.showNotification("Error saving note", "error")
+      }
     })
 
     // Focus on title input

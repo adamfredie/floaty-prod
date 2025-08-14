@@ -1335,6 +1335,8 @@ textarea:focus-visible {
 .note-url,
 .modal-note-url {
   transition: color 0.2s ease;
+  word-wrap: break-word;
+  word-break: break-all;
 }
 
 .note-url:hover,
